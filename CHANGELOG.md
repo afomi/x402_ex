@@ -3,7 +3,7 @@
 This project follows [Semantic Versioning](https://semver.org).
 Before 1.0, a minor version may change the API; each change is listed here.
 
-## Unreleased
+## v0.1.3 (2026-11-30)
 
 - `X402.Facilitator.CDP` signs its own requests, so Base mainnet payments go through Coinbase Developer Platform's facilitator.
   Before, it failed closed with `{:error, :not_implemented}` unless the app minted the token itself.
@@ -16,6 +16,9 @@ Before 1.0, a minor version may change the API; each change is listed here.
 - Tests check the token's exact bytes against a fixed key and clock, round-trip generated keys of each format, sign RFC 8037's Ed25519 vector exactly and read RFC 7515's ES256 vector, and show no secret or token in logs or `inspect`.
   Coinbase publishes no fixed JWT vector: its SDK tests generate keys at run time.
   No test calls CDP.
+- A CDP key id that isn't valid UTF-8 is refused as `:invalid_key_id` when the key is parsed (so `{:error, :invalid_config}` from the adapter), rather than raising when the token is encoded.
+- The parsed key's moduledoc says to build one per call: the signing closure's environment holds the key, so never cache one in ETS or `:persistent_term` or send one to another node.
+- Which claim forms CDP accepts is unconfirmed until one live `/verify` call with a real key (`docs/SPEC_NOTES.md`): make that call before relying on it for mainnet.
 
 ## v0.1.2 (2026-11-19)
 
