@@ -46,6 +46,7 @@ defmodule X402.Facilitator.CDP.JWT do
 
   @type error ::
           :missing_key_id
+          | :invalid_key_id
           | :missing_key_secret
           | :unrecognized_key_format
           | :ed25519_public_key_mismatch
@@ -61,7 +62,8 @@ defmodule X402.Facilitator.CDP.JWT do
   Parses a CDP API key secret into a signing key.
 
   `key_id` is the API key's id (`organizations/…/apiKeys/…` or a bare UUID),
-  sent as `kid` and `sub`. `key_secret` is the secret as CDP gave it.
+  sent as `kid` and `sub`; one that isn't valid UTF-8 is `:invalid_key_id`.
+  `key_secret` is the secret as CDP gave it.
   """
   @spec parse_key(String.t(), String.t()) :: {:ok, Key.t()} | {:error, error()}
   def parse_key(key_id, _secret) when not is_binary(key_id) or key_id == "",
@@ -71,6 +73,12 @@ defmodule X402.Facilitator.CDP.JWT do
     do: {:error, :missing_key_secret}
 
   def parse_key(key_id, secret) do
+    if String.valid?(key_id), do: do_parse_key(key_id, secret), else: {:error, :invalid_key_id}
+  end
+
+  # `sign/5` JSON-encodes the key id outside its signing rescue, so a key id
+  # that isn't valid UTF-8 is refused here rather than raising there.
+  defp do_parse_key(key_id, secret) do
     secret = secret |> String.replace("\\n", "\n") |> String.trim()
 
     result =

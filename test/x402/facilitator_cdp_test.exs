@@ -227,6 +227,9 @@ defmodule X402.FacilitatorCDPTest do
     assert JWT.parse_key(@key_id, rsa_pem) == {:error, :unrecognized_key_format}
     assert JWT.parse_key(@key_id, "") == {:error, :missing_key_secret}
     assert JWT.parse_key("", Base.encode64(seed <> public)) == {:error, :missing_key_id}
+
+    assert JWT.parse_key(<<0xFF, 0xFE>>, Base.encode64(seed <> public)) ==
+             {:error, :invalid_key_id}
   end
 
   test "a request part with whitespace, or a bad nonce, is refused" do
